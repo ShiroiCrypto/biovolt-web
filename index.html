@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aplicativo BioVolt</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Estilo para o ícone do ônibus no mapa, para a transição suave */
+    .bus-icon {
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%); /* Centraliza o ícone */
+        transition: left 3s ease-in-out; /* Transição para o movimento */
+    }
+  </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4 font-sans">
+  <div class="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[80vh] md:h-[90vh]">
+    
+    <!-- Cabeçalho do Aplicativo -->
+    <div class="bg-emerald-600 text-white p-4 flex items-center justify-between">
+        <h1 class="text-xl font-bold text-center flex-1">BioVolt</h1>
+    </div>
+
+    <!-- Área de Conteúdo Principal (abas) -->
+    <div id="content-area" class="flex-1 p-4 bg-gray-50 overflow-y-auto">
+      <!-- Conteúdo da Aba Bilhete -->
+      <div id="ticket-tab" class="tab-content">
+        <div class="bg-white p-6 rounded-3xl shadow-xl flex-1 max-w-lg mx-auto">
+          <h2 class="text-2xl font-extrabold text-teal-800 mb-4 text-center">Bilhete Digital</h2>
+          <div id="purchase-success-message" class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-4 rounded-md hidden" role="alert">
+            <p class="font-bold">Sucesso!</p>
+            <p>Pagamento via Pix efetuado. Seu bilhete foi gerado.</p>
+          </div>
+          <button id="buy-ticket-btn" class="w-full py-3 px-6 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-full shadow-lg transition-all duration-300 transform hover:scale-105">
+            Comprar Passagem via Pix
+          </button>
+          <div id="ticket-display-area" class="space-y-4 text-center hidden">
+            <p class="font-semibold text-teal-800">Apresente seu bilhete ao embarcar.</p>
+            <div class="flex flex-col items-center justify-center space-y-4">
+              <div class="p-4 bg-gray-100 rounded-lg shadow-md">
+                <!-- Imagem do QR Code fornecida pelo usuário -->
+                <img id="qr-code-display" src="https://imgur.com/4S3Bhmn.jpg" alt="QR Code" class="w-32 h-32 rounded-lg shadow-md" />
+              </div>
+              <div class="bg-teal-200 p-3 rounded-lg shadow-md">
+                <p id="ticket-code-display" class="font-bold text-2xl tracking-widest text-teal-900"></p>
+                <p class="text-sm text-teal-700 mt-1">Código de bilhete</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo da Aba Mapa -->
+      <div id="map-tab" class="tab-content hidden">
+        <div class="bg-white p-6 rounded-3xl shadow-xl flex-1 max-w-lg mx-auto">
+          <h2 class="text-2xl font-extrabold text-emerald-800 mb-4 text-center">Localização em Tempo Real</h2>
+          <div class="relative w-full h-72 rounded-xl overflow-hidden shadow-lg bg-emerald-200 p-4">
+            <!-- Imagem do mapa estático fornecida pelo usuário -->
+            <img src="https://imgur.com/IsqQUDz.png" alt="Mapa da rota do ônibus" class="w-full h-full rounded-xl object-cover shadow-lg absolute top-0 left-0" />
+            
+            <!-- Rota do mapa (simulada) -->
+            <div id="map-stops-container" class="absolute top-0 left-0 w-full h-full flex items-center justify-between px-6">
+              <!-- Paradas serão injetadas via JS -->
+            </div>
+            <!-- Linha da rota -->
+            <div class="absolute left-0 right-0 top-1/2 h-1 bg-gray-400 -translate-y-1/2 mx-6"></div>
+            <!-- Ícone do Ônibus (animado) -->
+            <div
+              id="map-bus-icon"
+              class="bus-icon w-10 h-10 rounded-full bg-green-900 flex items-center justify-center z-20"
+              style="left: 0%;"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M18 4h-2V2h-2v2h-4V2H8v2H6a2 2 0 00-2 2v10a2 2 0 002 2h2v-2h8v2h2a2 2 0 002-2V6a2 2 0 00-2-2zM8 12a1 1 0 110-2 1 1 0 010 2zm8 0a1 1 0 110-2 1 1 0 010 2z"/>
+              </svg>
+            </div>
+          </div>
+          <p class="mt-4 text-center font-medium text-emerald-900">
+            Próxima Parada: <span id="map-next-stop" class="font-bold"></span>
+          </p>
+
+          <div class="mt-6">
+            <button
+              id="fetch-guide-btn"
+              class="w-full py-2 px-4 bg-green-500 hover:bg-green-600 text-white font-bold rounded-full shadow-lg transition-all duration-300 transform hover:scale-105"
+            >
+              ✨ Descubra uma curiosidade de Betim ✨
+            </button>
+            <div id="quantum-guide-container" class="mt-4 p-4 bg-emerald-100 rounded-lg shadow-inner hidden">
+              <p id="quantum-guide-text" class="text-sm font-semibold text-emerald-900"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo da Aba Impacto -->
+      <div id="impact-tab" class="tab-content hidden">
+        <div class="bg-white p-6 rounded-3xl shadow-xl flex-1 max-w-lg mx-auto">
+          <h2 class="text-2xl font-extrabold text-lime-800 mb-4 text-center">Seu Impacto Ambiental</h2>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="p-5 bg-lime-200 rounded-2xl text-center shadow-inner">
+              <p id="co2-saved-display" class="text-3xl font-extrabold text-lime-900">0 kg</p>
+              <p class="text-sm text-lime-800 mt-1">CO2 Economizado</p>
+            </div>
+            <div class="p-5 bg-lime-200 rounded-2xl text-center shadow-inner">
+              <p id="noise-reduction-display" class="text-3xl font-extrabold text-lime-900">0 dB</p>
+              <p class="text-sm text-lime-800 mt-1">Redução de Ruído</p>
+            </div>
+          </div>
+          <div class="mt-6 p-4 bg-emerald-200 rounded-2xl text-center font-medium text-emerald-800 shadow-inner">
+            <p>Você já percorreu <span id="km-traveled-display" class="font-bold">0</span> km em ônibus elétricos!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conteúdo da Aba Sobre Nós -->
+      <div id="about-tab" class="tab-content hidden">
+        <div class="bg-white p-6 rounded-3xl shadow-xl flex-1 max-w-lg mx-auto">
+          <h2 class="text-2xl font-extrabold text-emerald-800 mb-4 text-center">Sobre a BioVolt</h2>
+          <div class="space-y-4 text-center">
+            <!-- Logo da BioVolt fornecida pelo usuário -->
+            <img src="https://i.imgur.com/gBqtqbq.jpeg" alt="Logo da BioVolt" class="w-full h-auto rounded-xl shadow-lg"/>
+            <p class="text-lg font-bold text-gray-800">Missão</p>
+            <p class="text-sm text-gray-600">Revolucionar o transporte público oferecendo soluções elétricas, eficientes e sustentáveis, conectando pessoas e cidades de forma consciente.</p>
+            <p class="text-lg font-bold text-gray-800">Visão</p>
+            <p class="text-sm text-gray-600">Ser a líder em mobilidade urbana verde no Brasil, inspirando uma nova era de cidades inteligentes e com zero emissões.</p>
+            <p class="text-lg font-bold text-gray-800">Valores</p>
+            <ul class="text-left text-sm text-gray-600 list-disc list-inside space-y-1">
+              <li>Sustentabilidade: Nosso compromisso com o planeta.</li>
+              <li>Inovação: A busca constante por soluções tecnológicas.</li>
+              <li>Comunidade: Conectando pessoas e construindo um futuro melhor juntos.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Barra de Navegação Inferior -->
+    <div class="bg-emerald-600 text-white p-2 flex justify-around rounded-b-3xl shadow-lg">
+      <button id="ticket-btn" class="navbar-button flex flex-col items-center p-2 rounded-full transition-colors duration-300 bg-emerald-700">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8zm4-11a1 1 0 100-2 1 1 0 000 2zm-8 0a1 1 0 100-2 1 1 0 000 2zm-2 4h12v2H6z"/>
+        </svg>
+        <span class="text-xs mt-1">Bilhete</span>
+      </button>
+      <button id="map-btn" class="navbar-button flex flex-col items-center p-2 rounded-full transition-colors duration-300 bg-transparent hover:bg-emerald-700">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a8.5 8.5 0 00-8.5 8.5c0 4.25 6.5 11.5 8.5 11.5s8.5-7.25 8.5-11.5A8.5 8.5 0 0012 2zm0 13a3.5 3.5 0 113.5-3.5A3.5 3.5 0 0112 15z"/>
+        </svg>
+        <span class="text-xs mt-1">Mapa</span>
+      </button>
+      <button id="impact-btn" class="navbar-button flex flex-col items-center p-2 rounded-full transition-colors duration-300 bg-transparent hover:bg-emerald-700">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8zm-1-10v5h2v-5h3l-4-4-4 4z"/>
+        </svg>
+        <span class="text-xs mt-1">Impacto</span>
+      </button>
+      <button id="about-btn" class="navbar-button flex flex-col items-center p-2 rounded-full transition-colors duration-300 bg-transparent hover:bg-emerald-700">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8zm-1-9a1 1 0 110-2h2a1 1 0 110 2h-2zm-1 4h2v2h-2v-2z"/>
+        </svg>
+        <span class="text-xs mt-1">Sobre</span>
+      </button>
+    </div>
+
+  </div>
+
+  <script>
+    // Variáveis de estado globais
+    let activeTab = 'ticket';
+    let hasTicket = false;
+    let ticketCode = '';
+    let quantumGuideText = '';
+    let isLoading = false;
+    let showPurchaseSuccess = false;
+    let ticketsPurchased = 0;
+    let kilometersTraveled = 0;
+    let busPosition = 0;
+
+    // URLs de imagem (hardcoded conforme solicitado)
+    const biovoltLogoUrl = 'https://i.imgur.com/gBqtqbq.jpeg';
+    const qrCodeImageUrl = 'https://imgur.com/4S3Bhmn.jpg';
+    const staticMapUrl = 'https://imgur.com/IsqQUDz.png';
+
+    // Definição das paradas da rota
+    const stops = ['Rua da Inovação', 'Avenida Sustentável', 'Praça Verde', 'Terminal BioVolt', 'Parque Elétrico'];
+
+    // Função para alternar a aba ativa
+    function setActiveTabContent(tabId) {
+      // Esconde todos os conteúdos das abas
+      document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.add('hidden');
+      });
+      // Mostra o conteúdo da aba ativa
+      document.getElementById(tabId).classList.remove('hidden');
+
+      // Atualiza o estilo dos botões da navbar
+      document.querySelectorAll('.navbar-button').forEach(btn => {
+        btn.classList.remove('bg-emerald-700');
+        btn.classList.add('bg-transparent', 'hover:bg-emerald-700');
+      });
+      document.getElementById(tabId.replace('-tab', '-btn')).classList.add('bg-emerald-700');
+      document.getElementById(tabId.replace('-tab', '-btn')).classList.remove('bg-transparent', 'hover:bg-emerald-700');
+
+      activeTab = tabId.replace('-tab', ''); // Atualiza o estado global da aba ativa
+    }
+
+    // Função para simular a compra da passagem
+    function handleBuyTicket() {
+      const newCode = Math.floor(10000 + Math.random() * 90000).toString();
+      ticketCode = newCode;
+      hasTicket = true;
+      showPurchaseSuccess = true;
+      updateTicketTabUI(); // Atualiza a interface da aba de bilhete
+
+      setTimeout(() => {
+        showPurchaseSuccess = false;
+        updateTicketTabUI();
+      }, 3000);
+    }
+
+    // Função para atualizar a interface da aba de bilhete
+    function updateTicketTabUI() {
+      const purchaseSuccessMessage = document.getElementById('purchase-success-message');
+      const buyTicketBtn = document.getElementById('buy-ticket-btn');
+      const ticketDisplayArea = document.getElementById('ticket-display-area');
+      const ticketCodeDisplay = document.getElementById('ticket-code-display');
+
+      if (purchaseSuccessMessage) { // Verifica se o elemento existe
+        if (showPurchaseSuccess) {
+          purchaseSuccessMessage.classList.remove('hidden');
+        } else {
+          purchaseSuccessMessage.classList.add('hidden');
+        }
+      }
+
+      if (buyTicketBtn && ticketDisplayArea) { // Verifica se os elementos existem
+        if (hasTicket) {
+          buyTicketBtn.classList.add('hidden');
+          ticketDisplayArea.classList.remove('hidden');
+          if (ticketCodeDisplay) {
+            ticketCodeDisplay.textContent = ticketCode;
+          }
+        } else {
+          buyTicketBtn.classList.remove('hidden');
+          ticketDisplayArea.classList.add('hidden');
+        }
+      }
+    }
+
+    // Função para buscar curiosidades de Betim usando a API Gemini
+    async function fetchQuantumGuide() {
+      isLoading = true;
+      const fetchGuideBtn = document.getElementById('fetch-guide-btn');
+      const quantumGuideTextDisplay = document.getElementById('quantum-guide-text');
+      const quantumGuideContainer = document.getElementById('quantum-guide-container');
+
+      if (fetchGuideBtn) {
+        fetchGuideBtn.disabled = true;
+        fetchGuideBtn.textContent = 'Gerando...';
+      }
+      if (quantumGuideTextDisplay) {
+        quantumGuideTextDisplay.textContent = ''; // Limpa o texto anterior
+      }
+      if (quantumGuideContainer) {
+        quantumGuideContainer.classList.add('hidden'); // Esconde o container enquanto carrega
+      }
+
+      const prompt = 'Gere uma curiosidade ou fato histórico breve e interessante sobre a cidade de Betim, Minas Gerais, com um tom de guia turístico. Mantenha a resposta concisa, com no máximo duas frases.';
+
+      try {
+        const chatHistory = [{ role: "user", parts: [{ text: prompt }] }];
+        const payload = { contents: chatHistory };
+        const apiKey = ""; // A chave da API será fornecida em tempo de execução pelo ambiente
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        
+        if (result.candidates && result.candidates.length > 0 &&
+            result.candidates[0].content && result.candidates[0].content.parts &&
+            result.candidates[0].content.parts.length > 0) {
+          quantumGuideText = result.candidates[0].content.parts[0].text;
+          if (quantumGuideTextDisplay) {
+            quantumGuideTextDisplay.textContent = quantumGuideText;
+          }
+          if (quantumGuideContainer) {
+            quantumGuideContainer.classList.remove('hidden'); // Mostra o container
+          }
+        } else {
+          quantumGuideText = 'Não foi possível gerar a curiosidade. Tente novamente.';
+          if (quantumGuideTextDisplay) {
+            quantumGuideTextDisplay.textContent = quantumGuideText;
+          }
+          if (quantumGuideContainer) {
+            quantumGuideContainer.classList.remove('hidden');
+          }
+        }
+      } catch (error) {
+        console.error('Erro ao chamar a API do Gemini:', error);
+        quantumGuideText = 'Ocorreu um erro ao buscar a curiosidade.';
+        if (quantumGuideTextDisplay) {
+          quantumGuideTextDisplay.textContent = quantumGuideText;
+        }
+        if (quantumGuideContainer) {
+          quantumGuideContainer.classList.remove('hidden');
+        }
+      } finally {
+        isLoading = false;
+        if (fetchGuideBtn) {
+          fetchGuideBtn.disabled = false;
+          fetchGuideBtn.textContent = '✨ Descubra uma curiosidade de Betim ✨';
+        }
+      }
+    }
+
+    // Função para atualizar a interface do mapa (posição do ônibus e próxima parada)
+    function updateMapUI() {
+        const mapNextStop = document.getElementById('map-next-stop');
+        const mapBusIcon = document.getElementById('map-bus-icon');
+        const mapStopsContainer = document.getElementById('map-stops-container');
+
+        if (mapNextStop) {
+            mapNextStop.textContent = stops[busPosition];
+        }
+        
+        if (mapBusIcon) {
+            const percentage = (busPosition / (stops.length - 1)) * 100;
+            mapBusIcon.style.left = `${percentage}%`;
+        }
+
+        // Atualiza as cores dos pontos de parada
+        if (mapStopsContainer) {
+            document.querySelectorAll('#map-stops-container .stop-dot').forEach((dot, index) => {
+                if (index <= busPosition) {
+                    dot.classList.add('bg-green-700');
+                    dot.classList.remove('bg-gray-400');
+                } else {
+                    dot.classList.add('bg-gray-400');
+                    dot.classList.remove('bg-green-700');
+                }
+            });
+        }
+    }
+
+    // Função para atualizar a interface da aba de impacto ambiental
+    function updateImpactUI() {
+        const co2SavedDisplay = document.getElementById('co2-saved-display');
+        const noiseReductionDisplay = document.getElementById('noise-reduction-display');
+        const kmTraveledDisplay = document.getElementById('km-traveled-display');
+
+        if (co2SavedDisplay) {
+            co2SavedDisplay.textContent = `${Math.floor(ticketsPurchased * 0.5)} kg`;
+        }
+        if (noiseReductionDisplay) {
+            noiseReductionDisplay.textContent = `${Math.floor(ticketsPurchased * 0.1)} dB`;
+        }
+        if (kmTraveledDisplay) {
+            kmTraveledDisplay.textContent = `${kilometersTraveled}`;
+        }
+    }
+
+    // Inicialização do aplicativo e adição de listeners de eventos quando a janela carrega
+    window.onload = () => {
+      // Injeta as paradas no HTML do mapa
+      const mapStopsContainer = document.getElementById('map-stops-container');
+      if (mapStopsContainer) {
+        mapStopsContainer.innerHTML = stops.map((stop, index) => `
+          <div class="flex flex-col items-center z-10">
+            <div class="w-3 h-3 rounded-full transition-colors duration-1000 stop-dot ${index === 0 ? 'bg-green-700' : 'bg-gray-400'}"></div>
+            <span class="mt-1 text-xs text-gray-600 max-w-[60px] text-center font-medium">${stop}</span>
+          </div>
+        `).join('');
+      }
+
+      // Referências aos botões da navbar e elementos de outras abas
+      const ticketBtn = document.getElementById('ticket-btn');
+      const mapBtn = document.getElementById('map-btn');
+      const impactBtn = document.getElementById('impact-btn');
+      const aboutBtn = document.getElementById('about-btn');
+      const buyTicketBtn = document.getElementById('buy-ticket-btn');
+      const fetchGuideBtn = document.getElementById('fetch-guide-btn');
+
+      // Adiciona listeners de eventos para a navegação das abas
+      if (ticketBtn) ticketBtn.addEventListener('click', () => setActiveTabContent('ticket-tab'));
+      if (mapBtn) mapBtn.addEventListener('click', () => setActiveTabContent('map-tab'));
+      if (impactBtn) impactBtn.addEventListener('click', () => setActiveTabContent('impact-tab'));
+      if (aboutBtn) aboutBtn.addEventListener('click', () => setActiveTabContent('about-tab'));
+
+      // Adiciona listener para o botão de comprar bilhete
+      if (buyTicketBtn) buyTicketBtn.addEventListener('click', handleBuyTicket);
+      // Adiciona listener para o botão de buscar curiosidade
+      if (fetchGuideBtn) fetchGuideBtn.addEventListener('click', fetchQuantumGuide);
+
+      // Define a aba inicial e atualiza a UI
+      setActiveTabContent('ticket-tab');
+      updateTicketTabUI();
+      updateImpactUI();
+      updateMapUI();
+
+      // Configura intervalos para atualizações dinâmicas
+      setInterval(() => {
+        ticketsPurchased++;
+        kilometersTraveled += 5;
+        updateImpactUI();
+      }, 5000); // Atualiza a cada 5 segundos
+
+      setInterval(() => {
+        busPosition = (busPosition + 1) % stops.length;
+        updateMapUI();
+      }, 3000); // Move o ônibus a cada 3 segundos
+    };
+  </script>
+</body>
+</html>
