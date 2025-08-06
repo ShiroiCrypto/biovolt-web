@@ -1,5 +1,3 @@
-[![play.google.com](https://images.openai.com/thumbnails/url/QjELJnicu1mUUVJSUGylr5-al1xUWVCSmqJbkpRnoJdeXJJYkpmsl5yfq5-Zm5ieWmxfaAuUsXL0S7F0Tw5xMYh0c_MydQ-3MHYtLs23CDH3ME4MCjPRdbHwCCm18A8NCnAL8zXJz_NOzU_JCMzMSfX0jixzTzZXKwYAgSEnxw)](https://play.google.com/store/apps/details?id=com.geekslab.screenshot)
-
 # 🚌 BioVolt – Mobilidade Elétrica Sustentável
 
 ## 📘 Introdução
