@@ -86,5 +86,3 @@ Abaixo, um print do app **BioVolt** em ação, destacando design, navegação po
 ## 🏁 Conclusão
 
 O **BioVolt** representa um avanço para cidades inteligentes, combinando **mobilidade elétrica**, **tecnologia moderna** e atenção à **consciência ambiental**. É uma proposta viável e inspiradora para um futuro urbano mais sustentável.
-
-Se desejar, posso formatar esse README em PDF ou prepará-lo com formatação pronta para apresentação. Deseja seguir com isso?
